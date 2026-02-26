@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EVALUATOR
+  EVALUATEE
+}
+
+enum IndicatorType {
+  SCORE_1_4
+  YES_NO
+}
+
+enum Status {
+  DRAFT
+  SUBMITTED
+  LOCKED
+}
+
+enum ActiveStatus {
+  ACTIVE
+  INACTIVE
+  CLOSED
+  CANCELLED
+}
+
+model User {
+  id            Int      @id @default(autoincrement())
+  username      String   @unique
+  email         String   @unique
+  password      String
+  name          String
+  role          Role     @default(EVALUATEE)
+  department_id Int?
+  created_at    DateTime @default(now())
+
+  evaluator_assignments Assignment[] @relation("Evaluator")
+  evaluatee_assignments Assignment[] @relation("Evaluatee")
+}
+
+model Topic {
+  id         Int          @id @default(autoincrement())
+  name       String
+  weight     Float
+  status     ActiveStatus @default(ACTIVE)
+  indicators Indicator[]
+}
+
+model Indicator {
+  id       Int           @id @default(autoincrement())
+  topic_id Int
+  topic    Topic         @relation(fields: [topic_id], references: [id])
+  name     String
+  type     IndicatorType
+  weight   Float
+  results  EvaluationResult[]
+}
+
+model Period {
+  id         Int          @id @default(autoincrement())
+  name       String
+  start_date DateTime
+  end_date   DateTime
+  status     ActiveStatus @default(ACTIVE)
+  assignments Assignment[]
+}
+
+model Assignment {
+  id            Int          @id @default(autoincrement())
+  evaluator_id  Int
+  evaluator     User         @relation("Evaluator", fields: [evaluator_id], references: [id])
+  evaluatee_id  Int
+  evaluatee     User         @relation("Evaluatee", fields: [evaluatee_id], references: [id])
+  period_id     Int
+  period        Period       @relation(fields: [period_id], references: [id])
+  department_id Int
+  status        ActiveStatus @default(ACTIVE)
+  
+  results       EvaluationResult[]
+
+  @@unique([evaluator_id, evaluatee_id, period_id])
+}
+
+model EvaluationResult {
+  id            Int        @id @default(autoincrement())
+  assignment_id Int
+  assignment    Assignment @relation(fields: [assignment_id], references: [id])
+  indicator_id  Int
+  indicator     Indicator  @relation(fields: [indicator_id], references: [id])
+  
+  score         Int?       
+  is_yes        Boolean?   
+  note          String?
+  status        Status     @default(DRAFT)
+  
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
+  submitted_at  DateTime?
+
+  attachments   Attachment[]
+}
+
+model Attachment {
+  id           Int              @id @default(autoincrement())
+  result_id    Int
+  result       EvaluationResult @relation(fields: [result_id], references: [id])
+  file_name    String
+  file_path    String
+  file_type    String
+  file_size    Int
+  created_at   DateTime         @default(now())
+}

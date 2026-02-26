@@ -1,0 +1,9 @@
+@@ -8,6 +8,8 @@
+ 
+ export const maxDuration = 60; // Set max duration for large uploads
+ 
++// Optional: if on Vercel or modern Next.js, allow larger bodies so we can return 413 manually
++
+ // Use Next 13+ route segment config for body size limit
+ export const dynamic = 'force-dynamic';
+ 
